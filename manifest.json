@@ -1,14 +1,15 @@
 {
     "manifest_version": 3,
     "name": "Internet Speed Booster",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "description": "Speeds up web browsing by serving commonly used libraries from local cache, reducing bandwidth and load times.",
     "permissions": [
       "declarativeNetRequest",
       "declarativeNetRequestWithHostAccess",
       "storage",
       "scripting",
-      "tabs"
+      "tabs",
+      "webRequest"
     ],
     "host_permissions": [
       "<all_urls>"
@@ -16,6 +17,7 @@
     "background": {
       "service_worker": "background.js"
     },
+    "options_page": "options.html",
     "action": {
       "default_popup": "popup.html",
       "default_icon": {

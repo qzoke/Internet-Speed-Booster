@@ -69,25 +69,6 @@ internet-speed-booster/
 └──────────────────┘
 ```
 
-### Component Responsibilities
-
-#### 1. **background.js** (Service Worker)
-- Manages declarativeNetRequest rules for URL interception
-- Stores and updates metrics (bandwidth saved, time saved, request count)
-- Handles messages from popup and content scripts
-- Configuration for supported libraries
-
-#### 2. **content.js** (Content Script)
-- Monitors network requests on web pages
-- Detects when libraries are loaded
-- Reports interceptions to background worker
-- Tracks fetch(), XMLHttpRequest, and script tag additions
-
-#### 3. **popup.html/popup.js** (User Interface)
-- Displays real-time metrics
-- Toggle switch to enable/disable extension
-- Reset statistics button
-- Auto-refreshes every 2 seconds when open
 
 ## Adding New Libraries
 
@@ -109,21 +90,6 @@ internet-speed-booster/
 }
 ```
 
-3. Download the library file and save to `libs/` directory
-4. Reload the extension in `chrome://extensions/`
-
-### Method 2: Update Content Script Patterns
-
-For broader pattern matching, edit `content.js`:
-
-```javascript
-const patterns = [
-  /code\.jquery\.com/,
-  /ajax\.googleapis\.com.*jquery/,
-  /cdnjs\.cloudflare\.com/,
-  /your-cdn-pattern-here/  // Add new pattern
-];
-```
 
 ## Configuration
 
@@ -138,26 +104,6 @@ const patterns = [
   name: string            // Display name
 }
 ```
-
-### URL Pattern Syntax
-
-- `*://domain.com/path/*` - Matches any protocol, all paths
-- `*://code.jquery.com/jquery-3.7.1.min.js*` - Matches exact file with query params
-- Patterns are converted to regex for matching
-
-## Metrics Tracked
-
-### Bandwidth Saved
-- Calculated by summing file sizes of intercepted requests
-- Displayed in B, KB, MB, or GB automatically
-
-### Time Saved
-- Estimated at 100ms per intercepted request (average network latency)
-- Displayed in seconds, minutes, or hours
-
-### Request Count
-- Total number of library requests blocked
-- Per-library breakdown stored in `libraryHits`
 
 ## Storage
 
@@ -179,13 +125,6 @@ Uses `chrome.storage.local` to persist:
 
 ## Development
 
-### Testing
-
-1. Visit websites that use supported libraries (e.g., sites using jQuery)
-2. Open extension popup to view metrics
-3. Check Chrome DevTools Console for logs:
-   - Service worker: `chrome://extensions/` → Click "service worker" link
-   - Content script: Regular page console
 
 ### Debugging
 
@@ -195,7 +134,7 @@ Enable verbose logging:
 // In background.js
 console.log('Intercepted:', matchedLib.name);
 
-// In content.js  
+// In content.js
 console.log('Detected library URL:', url);
 ```
 
@@ -216,46 +155,12 @@ console.log('Detected library URL:', url);
 5. **Whitelist/Blacklist** - Per-site controls
 6. **CDN Fallback** - Fallback to original CDN if local file fails
 
-### Adding Options Page
-
-Create `options.html`:
-
-```html
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Speed Booster Options</title>
-</head>
-<body>
-  <h1>Manage Libraries</h1>
-  <div id="libraryList"></div>
-  <button id="addLibrary">Add New Library</button>
-  <script src="options.js"></script>
-</body>
-</html>
-```
-
-Update `manifest.json`:
-
-```json
-{
-  "options_page": "options.html"
-}
-```
-
 ## Limitations
 
 - **Manifest V3**: Uses declarativeNetRequest (limited to dynamic rule updates)
 - **Library Versions**: Only intercepts exact URL matches
 - **Storage Quota**: chrome.storage.local has 5MB limit (sufficient for metrics)
 - **Cache-Control**: Doesn't respect website's cache headers
-
-## Browser Compatibility
-
-- ✅ Chrome 88+
-- ✅ Edge 88+
-- ✅ Opera 74+
-- ✅ Brave (Chromium-based)
 
 ## Security & Privacy
 
@@ -264,23 +169,10 @@ Update `manifest.json`:
 - **No Permissions Abuse**: Only uses necessary permissions
 - **Open Source**: All code is transparent and auditable
 
-## Performance Impact
-
-- **Memory**: ~5-10MB (loaded libraries)
-- **CPU**: Negligible (passive interception)
-- **Storage**: <1MB (extension + metrics)
-
 ## License
 
 MIT License - Feel free to modify and distribute
 
-## Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/NewLibrary`)
-3. Commit changes (`git commit -m 'Add Bootstrap support'`)
-4. Push to branch (`git push origin feature/NewLibrary`)
-5. Open Pull Request
 
 ## Support
 
@@ -291,13 +183,8 @@ For issues or questions:
 
 ## Changelog
 
-### Version 1.0.0 (Initial Release)
-- jQuery 3.7.1, 3.6.0 support
-- jQuery Migrate 3.4.1 support
-- Real-time metrics tracking
-- Toggle on/off functionality
-- Statistics reset feature
+### Version 2.0.0 (Initial Release)
+- Fix : Only current refresh when extension disabled
+- Fix : Error updating rules: Error: Rule with id 1 does not have a unique ID.
 
 ---
-
-**Made with ⚡ by the Speed Booster Team**

@@ -15,28 +15,41 @@
     const originalXHROpen = XMLHttpRequest.prototype.open;
 
     /**
-     * Check if URL matches any library pattern
+     * Check if URL is a local library served by the extension
      */
-    function isLibraryURL(url) {
-      const patterns = [
-        /code\.jquery\.com/,
-        /ajax\.googleapis\.com.*jquery/,
-        /cdnjs\.cloudflare\.com/,
-        /maxcdn\.bootstrapcdn\.com/,
-        /stackpath\.bootstrapcdn\.com/
-      ];
+    function isLocalLibraryURL(url) {
+      // Check if URL is from chrome-extension protocol and contains our library paths
+      return url.startsWith('chrome-extension://') &&
+             (url.includes('/libs/jquery') ||
+              url.includes('/libs/bootstrap') ||
+              url.includes('/libs/'));
+    }
 
-      return patterns.some(pattern => pattern.test(url));
+    /**
+     * Get library info from local URL
+     */
+    function getLibraryInfo(url) {
+      if (url.includes('jquery-3.7.1')) {
+        return { id: 'jquery-3.7.1', name: 'jQuery 3.7.1', size: 85000 };
+      } else if (url.includes('jquery-migrate-3.4.1')) {
+        return { id: 'jquery-migrate-3.4.1', name: 'jQuery Migrate 3.4.1', size: 12000 };
+      } else if (url.includes('jquery-3.6.0')) {
+        return { id: 'jquery-3.6.0', name: 'jQuery 3.6.0', size: 89000 };
+      }
+      return null;
     }
 
     /**
      * Report intercepted request to background
      */
-    function reportInterception(url) {
+    function reportInterception(url, libraryInfo) {
       chrome.runtime.sendMessage({
         type: 'REQUEST_INTERCEPTED',
         data: {
           url: url,
+          libraryId: libraryInfo.id,
+          libraryName: libraryInfo.name,
+          size: libraryInfo.size,
           timestamp: Date.now()
         }
       }).catch(err => {
@@ -50,8 +63,11 @@
     window.fetch = function(...args) {
       const url = args[0];
 
-      if (typeof url === 'string' && isLibraryURL(url)) {
-        reportInterception(url);
+      if (typeof url === 'string' && isLocalLibraryURL(url)) {
+        const libraryInfo = getLibraryInfo(url);
+        if (libraryInfo) {
+          reportInterception(url, libraryInfo);
+        }
       }
 
       return originalFetch.apply(this, args);
@@ -61,8 +77,11 @@
      * Intercept XMLHttpRequest
      */
     XMLHttpRequest.prototype.open = function(method, url, ...rest) {
-      if (typeof url === 'string' && isLibraryURL(url)) {
-        reportInterception(url);
+      if (typeof url === 'string' && isLocalLibraryURL(url)) {
+        const libraryInfo = getLibraryInfo(url);
+        if (libraryInfo) {
+          reportInterception(url, libraryInfo);
+        }
       }
 
       return originalXHROpen.apply(this, [method, url, ...rest]);
@@ -74,10 +93,16 @@
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
-          if (node.tagName === 'SCRIPT' && node.src && isLibraryURL(node.src)) {
-            reportInterception(node.src);
-          } else if (node.tagName === 'LINK' && node.href && isLibraryURL(node.href)) {
-            reportInterception(node.href);
+          if (node.tagName === 'SCRIPT' && node.src && isLocalLibraryURL(node.src)) {
+            const libraryInfo = getLibraryInfo(node.src);
+            if (libraryInfo) {
+              reportInterception(node.src, libraryInfo);
+            }
+          } else if (node.tagName === 'LINK' && node.href && isLocalLibraryURL(node.href)) {
+            const libraryInfo = getLibraryInfo(node.href);
+            if (libraryInfo) {
+              reportInterception(node.href, libraryInfo);
+            }
           }
         });
       });
@@ -104,15 +129,21 @@
     function checkExistingScripts() {
       const scripts = document.querySelectorAll('script[src]');
       scripts.forEach(script => {
-        if (isLibraryURL(script.src)) {
-          reportInterception(script.src);
+        if (isLocalLibraryURL(script.src)) {
+          const libraryInfo = getLibraryInfo(script.src);
+          if (libraryInfo) {
+            reportInterception(script.src, libraryInfo);
+          }
         }
       });
 
       const links = document.querySelectorAll('link[rel="stylesheet"][href]');
       links.forEach(link => {
-        if (isLibraryURL(link.href)) {
-          reportInterception(link.href);
+        if (isLocalLibraryURL(link.href)) {
+          const libraryInfo = getLibraryInfo(link.href);
+          if (libraryInfo) {
+            reportInterception(link.href, libraryInfo);
+          }
         }
       });
     }

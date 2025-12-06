@@ -1,5 +1,5 @@
 # Internet Speed Booster
-Build a plan to create following chrome extension called " internet speed booster" :
+Build following chrome extension called "internet speed booster" :
 
 1. When user visit a website, go through all the calls website is making . If call is made to the urls provided like jquery and jquery migrate. then don't make such request and instad load from a local file.
 2. keep track of total saved bandwidth and appoximate total saved time . show it when user clicks the extension so he can see metics.

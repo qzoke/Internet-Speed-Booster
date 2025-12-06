@@ -133,26 +133,8 @@ resetBtn.addEventListener('click', async () => {
   }
 });
 
-/**
- * Auto-refresh metrics every 2 seconds when popup is open
- */
-let refreshInterval;
-
-function startAutoRefresh() {
-  refreshInterval = setInterval(loadMetrics, 2000);
-}
-
-function stopAutoRefresh() {
-  if (refreshInterval) {
-    clearInterval(refreshInterval);
-  }
-}
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
   loadMetrics();
-  startAutoRefresh();
 });
-
-// Stop refresh when popup closes
-window.addEventListener('unload', stopAutoRefresh);

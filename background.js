@@ -85,19 +85,25 @@ const LIBRARY_CONFIG = [
 
     if (!enabled) {
       // Remove all rules if disabled
-      await chrome.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds: LIBRARY_CONFIG.map((_, idx) => idx + 1)
-      });
+      // Get all existing dynamic rules and remove them
+      const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
+      const ruleIdsToRemove = existingRules.map(rule => rule.id);
+      if (ruleIdsToRemove.length > 0) {
+        await chrome.declarativeNetRequest.updateDynamicRules({
+          removeRuleIds: ruleIdsToRemove
+        });
+      }
       return;
     }
 
     // Create redirect rules for each library
     const rules = [];
+    let ruleId = 1; // Start with ID 1 and increment for each rule
 
     LIBRARY_CONFIG.forEach((lib, index) => {
       lib.urlPatterns.forEach(pattern => {
         rules.push({
-          id: index + 1,
+          id: ruleId++,
           priority: 1,
           action: {
             type: 'redirect',
@@ -106,7 +112,7 @@ const LIBRARY_CONFIG = [
             }
           },
           condition: {
-            urlFilter: pattern.replace('*://', '').replace('*', ''),
+            urlFilter: pattern,
             resourceTypes: ['script', 'stylesheet']
           }
         });
@@ -126,15 +132,25 @@ const LIBRARY_CONFIG = [
   }
 
   /**
-   * Listen for web requests to track metrics
-   * Note: declarativeNetRequest doesn't provide detailed request info,
-   * so we track via content script messages
+   * Listen for web requests to track metrics using webRequest API
+   * This will detect when declarativeNetRequest redirects occur
    */
+  chrome.webRequest.onBeforeRequest.addListener(
+    (details) => {
+      // Check if this is a redirect to our local library
+      if (details.url.startsWith('chrome-extension://') &&
+          details.url.includes('/libs/') &&
+          details.type === 'script') {
+        // This is a redirected library request
+        handleRedirectedRequest(details.url);
+      }
+    },
+    { urls: ['<all_urls>'] },
+    ['requestBody']
+  );
+
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type === 'REQUEST_INTERCEPTED') {
-      handleInterceptedRequest(message.data);
-      sendResponse({ success: true });
-    } else if (message.type === 'GET_METRICS') {
+    if (message.type === 'GET_METRICS') {
       getMetrics().then(sendResponse);
       return true; // async response
     } else if (message.type === 'TOGGLE_EXTENSION') {
@@ -147,17 +163,12 @@ const LIBRARY_CONFIG = [
   });
 
   /**
-   * Handle intercepted request and update metrics
+   * Handle redirected request detected by webRequest API
    */
-  async function handleInterceptedRequest(data) {
-    const { url, timestamp } = data;
-
+  async function handleRedirectedRequest(url) {
     // Find matching library
     const matchedLib = LIBRARY_CONFIG.find(lib =>
-      lib.urlPatterns.some(pattern => {
-        const regex = new RegExp(pattern.replace(/\*/g, '.*'));
-        return regex.test(url);
-      })
+      url.includes(lib.localPath)
     );
 
     if (!matchedLib) return;
@@ -184,8 +195,9 @@ const LIBRARY_CONFIG = [
       libraryHits
     });
 
-    console.log(`Intercepted: ${matchedLib.name}, saved ${bandwidthSaved} bytes`);
+    console.log(`Redirected: ${matchedLib.name}, saved ${bandwidthSaved} bytes`);
   }
+
 
   /**
    * Get current metrics
@@ -209,13 +221,11 @@ const LIBRARY_CONFIG = [
     await updateBlockingRules();
 
     if (!enabled) {
-      // Reload all tabs when disabled
-      const tabs = await chrome.tabs.query({});
-      tabs.forEach(tab => {
-        if (tab.url && !tab.url.startsWith('chrome://')) {
-          chrome.tabs.reload(tab.id);
-        }
-      });
+      // Reload current active tab when disabled
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (activeTab && activeTab.url && !activeTab.url.startsWith('chrome://')) {
+        chrome.tabs.reload(activeTab.id);
+      }
     }
 
     return { success: true, enabled };

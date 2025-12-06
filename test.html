@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internet Speed Booster Test</title>
+</head>
+<body>
+    <h1>Internet Speed Booster Test Page</h1>
+    <p>This page loads jQuery from a CDN to test if the extension intercepts it.</p>
+
+    <!-- This should be intercepted by the extension if enabled -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+        // Test if jQuery loaded (should be from local cache if extension is working)
+        setTimeout(() => {
+            if (typeof jQuery !== 'undefined') {
+                console.log('jQuery loaded from:', jQuery.fn.jquery);
+                document.body.innerHTML += '<p>jQuery loaded successfully!</p>';
+            } else {
+                document.body.innerHTML += '<p>jQuery failed to load.</p>';
+            }
+        }, 1);
+    </script>
+</body>
+</html>
